@@ -6,6 +6,10 @@ sin tener que abrir la app de música.
 
 Gratuita, liviana y de código abierto.
 
+![Lyricwall mostrando la letra sincronizada sobre el escritorio](docs/lyricwall-escritorio.png)
+
+**[Descargar la última versión](https://github.com/felipeuch/Lyricwall/releases/latest)**
+
 ## Estado
 
 Versión 1.0. Desarrollada por fases:
@@ -29,7 +33,8 @@ Versión 1.0. Desarrollada por fases:
 
 ## Instalación
 
-1. Descarga `Lyricwall.exe` (o genéralo tú mismo, ver más abajo).
+1. Descarga `Lyricwall.exe` desde [Releases](https://github.com/felipeuch/Lyricwall/releases/latest)
+   (o genéralo tú mismo, ver más abajo).
 2. Guárdalo en una carpeta fija, por ejemplo `C:\Programas\Lyricwall`.
 3. Ábrelo. No necesita instalación ni tener .NET instalado.
 4. Si quieres que se abra solo al encender el PC, actívalo en
@@ -50,6 +55,10 @@ icono en la bandeja del sistema (junto al reloj). Desde su menú puedes:
 - **Configuración** (también con doble clic en el icono): opacidad, tamaño, ancho, animación,
   desfase de sincronización por app (Spotify, Apple Music, otras), atajo de teclado e inicio
   con Windows. Los cambios se ven en vivo.
+
+La letra flota sobre cualquier ventana, sin estorbar:
+
+![La letra flotando sobre otras ventanas](docs/lyricwall-sobre-ventanas.png)
 
 Directamente sobre la letra:
 
