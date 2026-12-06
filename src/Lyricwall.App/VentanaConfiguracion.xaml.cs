@@ -18,6 +18,7 @@ public partial class VentanaConfiguracion : Window
     private readonly Action _alCambiar;
     private readonly Func<string, bool> _cambiarAtajo;
     private readonly Action _moverVentana;
+    private readonly Func<double> _anchoActual;
 
     // Mientras se cargan los valores, los controles disparan eventos de cambio:
     // esta marca evita tratarlos como cambios del usuario
@@ -27,28 +28,41 @@ public partial class VentanaConfiguracion : Window
     /// <param name="alCambiar">Se llama después de cada cambio, para aplicarlo a la letra.</param>
     /// <param name="cambiarAtajo">Intenta activar un atajo nuevo; devuelve false si no se pudo.</param>
     /// <param name="moverVentana">Activa el modo para arrastrar la letra.</param>
+    /// <param name="anchoActual">Ancho actual de la letra (sirve cuando se usa el ancho por defecto).</param>
     public VentanaConfiguracion(
         Configuracion configuracion,
         Action alCambiar,
         Func<string, bool> cambiarAtajo,
-        Action moverVentana)
+        Action moverVentana,
+        Func<double> anchoActual)
     {
         _configuracion = configuracion;
         _alCambiar = alCambiar;
         _cambiarAtajo = cambiarAtajo;
         _moverVentana = moverVentana;
+        _anchoActual = anchoActual;
 
         InitializeComponent();
-        CargarValores();
+
+        // El ancho máximo depende de la pantalla
+        SliderAncho.Maximum = Math.Max(SliderAncho.Minimum, Math.Round(SystemParameters.VirtualScreenWidth));
+
+        ActualizarValores();
         MensajeAtajo.Text = AyudaAtajo;
     }
 
-    private void CargarValores()
+    /// <summary>
+    /// Vuelve a leer la configuración y la muestra en los controles. Se usa al abrir
+    /// la ventana y cuando la letra se cambia directamente (Ctrl + rueda, bordes).
+    /// </summary>
+    public void ActualizarValores()
     {
         _cargando = true;
 
         SliderOpacidad.Value = _configuracion.Opacidad;
         SliderTamano.Value = _configuracion.TamanoFuente;
+        SliderAncho.Value = _configuracion.AnchoVentana ?? _anchoActual();
+        CasillaAnimaciones.IsChecked = _configuracion.Animaciones;
         SliderDesfase.Value = _configuracion.DesfaseMs;
         CajaAtajo.Text = _configuracion.Atajo;
 
@@ -60,6 +74,7 @@ public partial class VentanaConfiguracion : Window
     {
         ValorOpacidad.Text = $"{_configuracion.Opacidad:P0}";
         ValorTamano.Text = $"{_configuracion.TamanoFuente:0} px";
+        ValorAncho.Text = $"{SliderAncho.Value:0} px";
 
         int desfase = _configuracion.DesfaseMs;
         ValorDesfase.Text = $"{desfase:+0;-0;0} ms";
@@ -76,6 +91,12 @@ public partial class VentanaConfiguracion : Window
 
     private void AlCambiarTamano(object sender, RoutedPropertyChangedEventArgs<double> e) =>
         Cambiar(() => _configuracion.TamanoFuente = e.NewValue);
+
+    private void AlCambiarAncho(object sender, RoutedPropertyChangedEventArgs<double> e) =>
+        Cambiar(() => _configuracion.AnchoVentana = e.NewValue);
+
+    private void AlCambiarAnimaciones(object sender, RoutedEventArgs e) =>
+        Cambiar(() => _configuracion.Animaciones = CasillaAnimaciones.IsChecked == true);
 
     private void AlCambiarDesfase(object sender, RoutedPropertyChangedEventArgs<double> e) =>
         Cambiar(() => _configuracion.DesfaseMs = (int)e.NewValue);
@@ -104,8 +125,11 @@ public partial class VentanaConfiguracion : Window
     private void AlRestablecerValores(object sender, RoutedEventArgs e)
     {
         _configuracion.RestablecerValores();
-        CargarValores();
+
+        // Primero se aplica (para que la letra vuelva a su ancho por defecto)
+        // y luego se leen los valores, incluido ese ancho
         _alCambiar();
+        ActualizarValores();
     }
 
     /// <summary>

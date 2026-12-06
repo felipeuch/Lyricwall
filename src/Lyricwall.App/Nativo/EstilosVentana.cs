@@ -11,37 +11,25 @@ internal static class EstilosVentana
     // Índice de los "estilos extendidos" de una ventana
     private const int GWL_EXSTYLE = -20;
 
-    // Los clics y el mouse atraviesan la ventana hacia lo que está detrás
-    private const long WS_EX_TRANSPARENT = 0x00000020;
-
     // Ventana de herramienta: no aparece en Alt+Tab
     private const long WS_EX_TOOLWINDOW = 0x00000080;
 
-    // Ventana "en capas", necesaria para la transparencia y para WS_EX_TRANSPARENT
+    // Ventana "en capas": cada píxel tiene su propia transparencia. Windows deja pasar
+    // los clics por los píxeles 100 % transparentes, así que solo el texto visible
+    // recibe el mouse (y se puede arrastrar); el resto de la ventana no estorba.
     private const long WS_EX_LAYERED = 0x00080000;
 
     // La ventana nunca toma el foco: no interrumpe lo que estés escribiendo
     private const long WS_EX_NOACTIVATE = 0x08000000;
 
     /// <summary>
-    /// Configura la ventana de letras: deja pasar los clics, no aparece en Alt+Tab
-    /// y no roba el foco.
+    /// Configura la ventana de letras: deja pasar los clics fuera del texto,
+    /// no aparece en Alt+Tab y no roba el foco.
     /// </summary>
     public static void ConfigurarVentanaFlotante(IntPtr hwnd)
     {
         long estilos = ObtenerEstilosExtendidos(hwnd);
-        estilos |= WS_EX_TRANSPARENT | WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
-        EstablecerEstilosExtendidos(hwnd, estilos);
-    }
-
-    /// <summary>
-    /// Activa o desactiva que los clics atraviesen la ventana.
-    /// Se desactiva solo mientras el usuario la arrastra para moverla.
-    /// </summary>
-    public static void EstablecerClickThrough(IntPtr hwnd, bool activo)
-    {
-        long estilos = ObtenerEstilosExtendidos(hwnd);
-        estilos = activo ? estilos | WS_EX_TRANSPARENT : estilos & ~WS_EX_TRANSPARENT;
+        estilos |= WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
         EstablecerEstilosExtendidos(hwnd, estilos);
     }
 

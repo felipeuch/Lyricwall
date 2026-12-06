@@ -52,6 +52,22 @@
     <Slider x:Name="SliderTamano" Minimum="16" Maximum="64" TickFrequency="2"
             ValueChanged="AlCambiarTamano" />
 
+    <DockPanel>
+      <TextBlock x:Name="ValorAncho" DockPanel.Dock="Right" />
+      <TextBlock Text="Ancho de la letra" />
+    </DockPanel>
+    <!-- El máximo se fija en el código según el ancho de la pantalla -->
+    <Slider x:Name="SliderAncho" Minimum="300" Maximum="1920" TickFrequency="20"
+            ValueChanged="AlCambiarAncho" />
+    <TextBlock Style="{StaticResource Ayuda}" Margin="0,-4,0,10"
+               Text="También puedes usar Ctrl + rueda del mouse sobre la letra para el tamaño, y arrastrar sus bordes laterales para el ancho." />
+
+    <CheckBox x:Name="CasillaAnimaciones"
+              Content="Animar el cambio de línea"
+              Margin="0,0,0,10"
+              Checked="AlCambiarAnimaciones"
+              Unchecked="AlCambiarAnimaciones" />
+
     <StackPanel Orientation="Horizontal">
       <Button Content="Mover la letra…" Click="AlMover" />
       <Button Content="Restablecer posición" Click="AlRestablecerPosicion" Margin="8,0,0,0" />

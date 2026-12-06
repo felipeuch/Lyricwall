@@ -25,7 +25,7 @@ En desarrollo, por fases:
    apps que publiquen su reproducción en Windows.
 2. **Letras**: se obtienen de [LRCLIB](https://lrclib.net), una base de datos
    pública y gratuita de letras sincronizadas en formato LRC.
-3. **Visualización**: ventana sin bordes, transparente y que deja pasar los clics.
+3. **Visualización**: ventana sin bordes y transparente; los clics fuera del texto pasan a lo que está detrás.
 
 ## Requisitos
 
@@ -38,13 +38,21 @@ Al iniciar, Lyricwall muestra la letra abajo al centro de la pantalla y agrega u
 icono en la bandeja del sistema (junto al reloj). Desde su menú puedes:
 
 - **Mostrar letra**: mostrarla u ocultarla (atajo por defecto: `Ctrl+Alt+L`).
-- **Mover ventana de letras**: arrastrar la letra a otra posición. Clic derecho para cancelar.
+- **Mover ventana de letras**: muestra un recuadro para arrastrar la ventana aunque no haya letra.
+  Clic derecho para cancelar.
 - **Probar otra versión de la letra**: cuando la letra no calza con la canción,
   pasa a otra versión disponible en LRCLIB y la recuerda para la próxima vez.
-- **Configuración** (también con doble clic en el icono): opacidad, tamaño de la letra,
+- **Configuración** (también con doble clic en el icono): opacidad, tamaño, ancho, animación,
   desfase de sincronización y atajo de teclado. Los cambios se ven en vivo.
 
-La letra deja pasar los clics: puedes usar lo que está detrás como si no estuviera.
+Directamente sobre la letra:
+
+- **Mover**: haz clic sobre el texto y arrástralo.
+- **Tamaño**: `Ctrl` + rueda del mouse.
+- **Ancho**: al pasar el mouse aparecen dos bordes a los lados; arrástralos.
+
+Fuera del texto, los clics pasan a lo que está detrás, como si la ventana no estuviera.
+El cambio de línea se anima con un deslizamiento suave (se puede desactivar en Configuración).
 
 ## Compilar y ejecutar
 

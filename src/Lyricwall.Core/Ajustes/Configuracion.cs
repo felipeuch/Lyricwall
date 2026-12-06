@@ -15,6 +15,9 @@ public sealed class Configuracion
 
     public const int DesfaseMaximoMs = 3000;
 
+    public const double AnchoMinimo = 300;
+    public const double AnchoMaximo = 4000;
+
     public const string AtajoPorDefecto = "Ctrl+Alt+L";
 
     /// <summary>Opacidad del texto, de 0.2 (casi invisible) a 1 (opaco).</summary>
@@ -28,6 +31,15 @@ public sealed class Configuracion
     /// Positivo: la letra aparece antes. Negativo: aparece después.
     /// </summary>
     public int DesfaseMs { get; set; }
+
+    /// <summary>
+    /// Ancho de la ventana de letras, en píxeles. Las líneas más largas pasan al
+    /// siguiente renglón. null = ancho por defecto según la pantalla.
+    /// </summary>
+    public double? AnchoVentana { get; set; }
+
+    /// <summary>Si el cambio de línea se anima (deslizamiento estilo Spotify).</summary>
+    public bool Animaciones { get; set; } = true;
 
     /// <summary>Combinación de teclas para mostrar u ocultar la letra, por ejemplo "Ctrl+Alt+L".</summary>
     public string Atajo { get; set; } = AtajoPorDefecto;
@@ -60,6 +72,11 @@ public sealed class Configuracion
 
         DesfaseMs = Math.Clamp(DesfaseMs, -DesfaseMaximoMs, DesfaseMaximoMs);
 
+        if (AnchoVentana is { } ancho)
+        {
+            AnchoVentana = double.IsFinite(ancho) ? Math.Clamp(ancho, AnchoMinimo, AnchoMaximo) : null;
+        }
+
         if (string.IsNullOrWhiteSpace(Atajo))
         {
             Atajo = AtajoPorDefecto;
@@ -84,6 +101,8 @@ public sealed class Configuracion
     {
         Opacidad = OpacidadPorDefecto;
         TamanoFuente = TamanoPorDefecto;
+        AnchoVentana = null;
+        Animaciones = true;
         DesfaseMs = 0;
     }
 }

@@ -1,9 +1,11 @@
 <!--
   Ventana de letras: sin bordes, fondo transparente, siempre encima de las demás
-  ventanas y fuera de la barra de tareas. Que los clics la atraviesen se configura
-  en el código (VentanaLetras.xaml.cs), porque WPF no tiene una propiedad para eso.
+  ventanas y fuera de la barra de tareas. Los clics atraviesan las zonas transparentes;
+  sobre el texto, un clic y arrastre mueve la ventana (ver VentanaLetras.xaml.cs).
 
-  SizeToContent="Height": el alto se ajusta solo al texto; el ancho se fija al crearla.
+  La ventana tiene un alto fijo (calculado según el tamaño de letra) y la letra se apoya
+  en su borde inferior. Así no cambia de tamaño ni se mueve al cambiar de línea, lo que
+  mantiene las animaciones limpias. El espacio vacío es transparente y deja pasar los clics.
 -->
 <Window x:Class="Lyricwall.App.VentanaLetras"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -16,8 +18,8 @@
         ShowInTaskbar="False"
         ShowActivated="False"
         ResizeMode="NoResize"
-        SizeToContent="Height"
-        Width="1000">
+        Width="1000"
+        Height="400">
 
   <Window.Resources>
     <!--
@@ -39,21 +41,108 @@
       <Setter Property="TextWrapping" Value="Wrap" />
       <Setter Property="Margin" Value="0,2" />
       <Setter Property="Effect" Value="{StaticResource Sombra}" />
+      <!-- Las animaciones de escala se hacen desde el centro del texto -->
+      <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
+    </Style>
+
+    <!--
+      "Asas" a los lados: aparecen al pasar el mouse sobre la letra y se arrastran
+      para cambiar el ancho. Blancas con borde oscuro para verse sobre cualquier fondo.
+    -->
+    <Style x:Key="Asa" TargetType="Border">
+      <Setter Property="Width" Value="7" />
+      <Setter Property="Height" Value="44" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="Background" Value="#D9FFFFFF" />
+      <Setter Property="BorderBrush" Value="#80000000" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Margin" Value="1,0" />
+      <Setter Property="Cursor" Value="SizeWE" />
+      <Setter Property="Visibility" Value="Collapsed" />
     </Style>
   </Window.Resources>
 
-  <!--
-    Marco: invisible normalmente. En el modo "mover" se le pone un fondo oscuro
-    y un borde, para ver el área que se arrastra (y para que reciba el mouse:
-    Windows deja pasar los clics por las zonas 100 % transparentes).
-  -->
-  <Border x:Name="Marco" CornerRadius="10" BorderThickness="1">
-    <StackPanel x:Name="Contenido" Margin="12">
-      <TextBlock x:Name="TextoAnterior" FontSize="20" Opacity="0.55" />
-      <TextBlock x:Name="TextoActual" FontSize="32" FontWeight="SemiBold" />
-      <TextBlock x:Name="TextoSiguiente" FontSize="20" Opacity="0.55" />
-      <TextBlock x:Name="TextoNota" FontSize="14" Opacity="0.75" FontStyle="Italic" />
-    </StackPanel>
-  </Border>
+  <!-- Zona: la letra y sus asas, apoyadas en el borde inferior de la ventana -->
+  <Grid x:Name="Zona" VerticalAlignment="Bottom">
+
+    <!--
+      Marco: invisible normalmente. Al pasar el mouse muestra un contorno tenue;
+      en el modo "mover" del menú, un fondo oscuro para poder arrastrar la ventana
+      aunque no haya letra (Windows deja pasar los clics por las zonas 100 % transparentes).
+    -->
+    <Border x:Name="Marco"
+            CornerRadius="10"
+            BorderThickness="1"
+            Cursor="SizeAll"
+            ToolTipService.InitialShowDelay="1500"
+            ToolTip="Arrastra para mover · Ctrl + rueda: tamaño · Bordes laterales: ancho">
+
+      <!-- Lineas: las líneas visibles y, encima, la que sale por arriba al avanzar -->
+      <Grid x:Name="Lineas" Margin="14,12">
+
+        <StackPanel x:Name="Contenido">
+          <!--
+            Cada línea va dentro de una "fila" (Border) que se desplaza en la animación,
+            mientras el texto de adentro cambia de tamaño y opacidad.
+          -->
+          <Border x:Name="FilaAnterior">
+            <Border.RenderTransform>
+              <TranslateTransform x:Name="MoverAnterior" />
+            </Border.RenderTransform>
+            <TextBlock x:Name="TextoAnterior">
+              <TextBlock.RenderTransform>
+                <ScaleTransform x:Name="EscalaAnterior" />
+              </TextBlock.RenderTransform>
+            </TextBlock>
+          </Border>
+
+          <Border x:Name="FilaActual">
+            <Border.RenderTransform>
+              <TranslateTransform x:Name="MoverActual" />
+            </Border.RenderTransform>
+            <TextBlock x:Name="TextoActual" FontWeight="SemiBold">
+              <TextBlock.RenderTransform>
+                <ScaleTransform x:Name="EscalaActual" />
+              </TextBlock.RenderTransform>
+            </TextBlock>
+          </Border>
+
+          <Border x:Name="FilaSiguiente">
+            <Border.RenderTransform>
+              <TranslateTransform x:Name="MoverSiguiente" />
+            </Border.RenderTransform>
+            <TextBlock x:Name="TextoSiguiente" />
+          </Border>
+
+          <TextBlock x:Name="TextoNota" Opacity="0.75" FontStyle="Italic" />
+        </StackPanel>
+
+        <!-- La línea que sale por arriba: solo se ve durante la animación de avance -->
+        <Border x:Name="FilaSaliente" VerticalAlignment="Top" IsHitTestVisible="False">
+          <Border.RenderTransform>
+            <TranslateTransform x:Name="MoverSaliente" />
+          </Border.RenderTransform>
+          <TextBlock x:Name="TextoSaliente" Opacity="0" />
+        </Border>
+      </Grid>
+    </Border>
+
+    <Border x:Name="AsaIzquierda"
+            Style="{StaticResource Asa}"
+            HorizontalAlignment="Left"
+            MouseLeftButtonDown="AlPresionarAsa"
+            MouseMove="AlMoverAsa"
+            MouseLeftButtonUp="AlSoltarAsa"
+            LostMouseCapture="AlPerderCapturaAsa" />
+
+    <Border x:Name="AsaDerecha"
+            Style="{StaticResource Asa}"
+            HorizontalAlignment="Right"
+            MouseLeftButtonDown="AlPresionarAsa"
+            MouseMove="AlMoverAsa"
+            MouseLeftButtonUp="AlSoltarAsa"
+            LostMouseCapture="AlPerderCapturaAsa" />
+  </Grid>
 
 </Window>

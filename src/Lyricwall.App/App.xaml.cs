@@ -19,6 +19,10 @@ public partial class App : Application
     private readonly AlmacenConfiguracion _almacen = new();
     private Configuracion _configuracion = new();
 
+    // Ctrl + rueda o estirar la letra generan muchos cambios seguidos:
+    // se guarda una sola vez, un momento después del último
+    private readonly DispatcherTimer _temporizadorGuardar = new() { Interval = TimeSpan.FromMilliseconds(600) };
+
     private Mutex? _instanciaUnica;
     private VentanaLetras? _ventanaLetras;
     private VentanaConfiguracion? _ventanaConfiguracion;
@@ -48,6 +52,12 @@ public partial class App : Application
 
         _configuracion = _almacen.Cargar();
 
+        _temporizadorGuardar.Tick += (_, _) =>
+        {
+            _temporizadorGuardar.Stop();
+            GuardarConfiguracion();
+        };
+
         _bandeja = new BandejaSistema();
         _bandeja.AlternarLetra += AlternarLetra;
         _bandeja.MoverVentana += MoverVentana;
@@ -56,7 +66,7 @@ public partial class App : Application
         _bandeja.Salir += Shutdown;
 
         _ventanaLetras = new VentanaLetras(_configuracion);
-        _ventanaLetras.PosicionCambiada += GuardarConfiguracion;
+        _ventanaLetras.ConfiguracionCambiada += AlCambiarConfiguracionDesdeLaLetra;
         _bandeja.PuedeProbarOtraVersion = () => _ventanaLetras.PuedeProbarOtraVersion;
 
         // Crea la ventana en Windows (su "handle") aunque todavía no se muestre:
@@ -81,6 +91,7 @@ public partial class App : Application
         // Solo la primera instancia tiene algo que guardar y liberar
         if (_instanciaUnica is not null)
         {
+            _temporizadorGuardar.Stop();
             GuardarConfiguracion();
             _atajo?.Dispose();
             _bandeja?.Dispose();
@@ -91,6 +102,16 @@ public partial class App : Application
         }
 
         base.OnExit(e);
+    }
+
+    // Cambios hechos directamente sobre la letra (moverla, Ctrl + rueda, estirarla)
+    private void AlCambiarConfiguracionDesdeLaLetra()
+    {
+        // Si la ventana de configuración está abierta, que muestre los valores nuevos
+        _ventanaConfiguracion?.ActualizarValores();
+
+        _temporizadorGuardar.Stop();
+        _temporizadorGuardar.Start();
     }
 
     private void AlternarLetra()
@@ -154,7 +175,8 @@ public partial class App : Application
             _configuracion,
             alCambiar: () => _ventanaLetras?.AplicarConfiguracion(_configuracion),
             cambiarAtajo: CambiarAtajo,
-            moverVentana: MoverVentana);
+            moverVentana: MoverVentana,
+            anchoActual: () => _ventanaLetras?.Width ?? Configuracion.AnchoMinimo);
 
         _ventanaConfiguracion.Closed += (_, _) =>
         {
