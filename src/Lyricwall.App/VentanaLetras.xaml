@@ -1,0 +1,52 @@
+<!--
+  Ventana de letras: sin bordes, fondo transparente, siempre encima de las demás
+  ventanas y fuera de la barra de tareas. Que los clics la atraviesen se configura
+  en el código (VentanaLetras.xaml.cs), porque WPF no tiene una propiedad para eso.
+
+  SizeToContent="Height": el alto se ajusta solo al texto; el ancho se fija al cargar.
+-->
+<Window x:Class="Lyricwall.App.VentanaLetras"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Lyricwall"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ShowActivated="False"
+        ResizeMode="NoResize"
+        SizeToContent="Height"
+        Width="1000">
+
+  <Window.Resources>
+    <!--
+      Sombra detrás del texto, para que se lea sobre fondos claros y oscuros.
+      x:Shared="False" crea una sombra distinta para cada texto que la use.
+    -->
+    <DropShadowEffect x:Key="Sombra"
+                      x:Shared="False"
+                      Color="Black"
+                      ShadowDepth="1"
+                      BlurRadius="10"
+                      Opacity="0.95" />
+
+    <!-- Estilo común a todos los textos de la ventana -->
+    <Style TargetType="TextBlock">
+      <Setter Property="Foreground" Value="White" />
+      <Setter Property="FontFamily" Value="Segoe UI Variable Display, Segoe UI" />
+      <Setter Property="TextAlignment" Value="Center" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Margin" Value="0,2" />
+      <Setter Property="Effect" Value="{StaticResource Sombra}" />
+    </Style>
+  </Window.Resources>
+
+  <StackPanel x:Name="Contenido" Margin="12">
+    <TextBlock x:Name="TextoAnterior" FontSize="20" Opacity="0.55" />
+    <TextBlock x:Name="TextoActual" FontSize="32" FontWeight="SemiBold" />
+    <TextBlock x:Name="TextoSiguiente" FontSize="20" Opacity="0.55" />
+    <TextBlock x:Name="TextoNota" FontSize="14" Opacity="0.75" FontStyle="Italic" />
+  </StackPanel>
+
+</Window>

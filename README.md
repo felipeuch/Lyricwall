@@ -10,10 +10,11 @@ Gratuita, liviana y de código abierto.
 
 En desarrollo, por fases:
 
-- [ ] **Fase 1**: detectar la canción actual y su posición (SMTC)
-- [ ] **Fase 2**: obtener y parsear la letra sincronizada desde LRCLIB
+- [x] **Fase 1**: detectar la canción actual y su posición (SMTC)
+- [x] **Fase 2**: obtener y parsear la letra sincronizada desde LRCLIB
 - [ ] **Fase 3**: ventana transparente con la línea actual resaltada
-- [ ] **Fase 4**: configuración (opacidad, fuente, posición) e icono en la bandeja del sistema
+- [ ] **Fase 4**: configuración (opacidad, fuente, posición) e icono en la bandeja del sistema,
+  con opción para probar otra versión de la letra cuando la elegida no calza
 - [ ] **Fase 5**: modo fondo de pantalla (detrás de los íconos)
 - [ ] **Fase 6**: ejecutable e inicio automático con Windows
 
@@ -36,8 +37,14 @@ En desarrollo, por fases:
 Desde la carpeta del proyecto:
 
 ```powershell
+# App con la ventana de letras
+dotnet run --project src/Lyricwall.App
+
+# Programa de pruebas en consola
 dotnet run --project src/Lyricwall.Consola
 ```
+
+Las letras descargadas se guardan en `%LOCALAPPDATA%\Lyricwall\cache\letras`.
 
 ## Estructura
 
@@ -47,6 +54,7 @@ Directory.Build.props        Configuración común a todos los proyectos
 src/
   Lyricwall.Core/            Lógica sin interfaz: detección, letras, caché
   Lyricwall.Consola/         Programa de pruebas en consola (fases 1 y 2)
+  Lyricwall.App/             App de escritorio (WPF) con la ventana de letras
 ```
 
 ## Licencia

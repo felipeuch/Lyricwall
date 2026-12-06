@@ -1,0 +1,23 @@
+<!--
+  Lyricwall.App: la aplicación de escritorio (WPF) con la ventana de letras.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!--
+      Por ahora "Exe": junto a la ventana se abre una consola con mensajes de
+      diagnóstico. Cerrar esa consola (o Ctrl+C en ella) cierra la app, ya que
+      todavía no hay icono en la bandeja del sistema. En la fase 4 pasará a
+      "WinExe", que no muestra consola.
+    -->
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Lyricwall.App</RootNamespace>
+    <AssemblyName>Lyricwall</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Lyricwall.Core\Lyricwall.Core.csproj" />
+  </ItemGroup>
+
+</Project>
