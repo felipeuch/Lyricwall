@@ -10,7 +10,7 @@ namespace Lyricwall.Core.Letras;
 /// </summary>
 public sealed class ServicioLetras : IDisposable
 {
-    private readonly ClienteLrclib _cliente;
+    private readonly IFuenteLetras _cliente;
     private readonly CacheLetras _cache;
 
     // Canciones que LRCLIB no tiene, para no consultarlas de nuevo en esta sesión.
@@ -19,7 +19,11 @@ public sealed class ServicioLetras : IDisposable
     // (por ejemplo, si se cambia de canción rápido).
     private readonly ConcurrentDictionary<string, bool> _noEncontradas = new();
 
-    public ServicioLetras(ClienteLrclib? cliente = null, CacheLetras? cache = null)
+    // Versiones disponibles de cada canción, para "probar otra versión" sin
+    // volver a consultar LRCLIB cada vez
+    private readonly ConcurrentDictionary<string, List<RegistroLrclib>> _candidatos = new();
+
+    public ServicioLetras(IFuenteLetras? cliente = null, CacheLetras? cache = null)
     {
         _cliente = cliente ?? new ClienteLrclib();
         _cache = cache ?? new CacheLetras();
@@ -83,6 +87,63 @@ public sealed class ServicioLetras : IDisposable
         }
 
         return Convertir(registro, desdeCache: false);
+    }
+
+    /// <summary>
+    /// Cambia a la siguiente versión de la letra disponible en LRCLIB y la deja
+    /// guardada en la caché, para que la próxima vez se use la elegida.
+    /// Devuelve null si no hay otra versión distinta de la actual.
+    /// </summary>
+    /// <param name="cancion">La canción que está sonando.</param>
+    /// <param name="idActual">Id en LRCLIB de la versión que se está mostrando, si hay una.</param>
+    /// <param name="cancelacion">Para cancelar la búsqueda.</param>
+    public async Task<ResultadoLetra?> ObtenerOtraVersionAsync(
+        CancionActual cancion, long? idActual, CancellationToken cancelacion)
+    {
+        if (!_candidatos.TryGetValue(cancion.Clave, out var candidatos))
+        {
+            try
+            {
+                candidatos = await _cliente.BuscarCandidatosAsync(cancion, cancelacion);
+            }
+            catch (OperationCanceledException) when (cancelacion.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
+            {
+                return ResultadoLetra.ConError(ex.Message);
+            }
+
+            _candidatos[cancion.Clave] = candidatos;
+        }
+
+        if (candidatos.Count == 0)
+        {
+            return null;
+        }
+
+        // La siguiente de la lista; al llegar al final vuelve a la primera
+        int indiceActual = idActual is null ? -1 : candidatos.FindIndex(r => r.Id == idActual);
+        var siguiente = candidatos[(indiceActual + 1) % candidatos.Count];
+
+        if (siguiente.Id == idActual)
+        {
+            // Solo existe la versión que ya se está mostrando
+            return null;
+        }
+
+        try
+        {
+            await _cache.GuardarAsync(cancion, siguiente, cancelacion);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Si no se puede guardar, la versión igual se muestra en esta sesión
+        }
+
+        _noEncontradas.TryRemove(cancion.Clave, out _);
+        return Convertir(siguiente, desdeCache: false);
     }
 
     private static ResultadoLetra Convertir(RegistroLrclib registro, bool desdeCache)

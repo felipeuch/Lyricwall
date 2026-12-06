@@ -16,7 +16,7 @@ namespace Lyricwall.Core.Letras;
 /// 2. Lo mismo con el título "limpio", sin "(feat. ...)" ni "Remastered".
 /// 3. /api/search por título y artista, eligiendo el resultado de duración más parecida.
 /// </remarks>
-public sealed class ClienteLrclib : IDisposable
+public sealed class ClienteLrclib : IFuenteLetras
 {
     private const string UrlBase = "https://lrclib.net";
 
@@ -28,6 +28,11 @@ public sealed class ClienteLrclib : IDisposable
     // En la búsqueda flexible aceptamos algo más de diferencia que los ±2 s de /api/get,
     // porque cada app de música puede informar una duración algo distinta
     private static readonly TimeSpan ToleranciaDuracion = TimeSpan.FromSeconds(5);
+
+    // Para "probar otra versión" se aceptan diferencias mayores: el objetivo es
+    // ofrecer alternativas, pero sin llegar a registros claramente erróneos
+    // (en LRCLIB hay registros de 30 s o sin duración)
+    private static readonly TimeSpan ToleranciaCandidatos = TimeSpan.FromSeconds(20);
 
     // LRCLIB recomienda dejar entre 200 y 500 ms entre consultas seguidas
     private static readonly TimeSpan PausaEntreConsultas = TimeSpan.FromMilliseconds(300);
@@ -94,6 +99,38 @@ public sealed class ClienteLrclib : IDisposable
     }
 
     /// <summary>
+    /// Devuelve las distintas versiones de la letra que tiene LRCLIB para la canción,
+    /// de la más probable a la menos probable. Si varios registros tienen exactamente
+    /// la misma letra, se deja solo uno, para que "probar otra versión" siempre cambie algo.
+    /// </summary>
+    public async Task<List<RegistroLrclib>> BuscarCandidatosAsync(
+        CancionActual cancion, CancellationToken cancelacion)
+    {
+        var todos = new List<RegistroLrclib>();
+        bool primeraConsulta = true;
+
+        foreach (var titulo in TitulosAProbar(cancion.Titulo))
+        {
+            await EsperarEntreConsultasAsync(primeraConsulta, cancelacion);
+            primeraConsulta = false;
+
+            todos.AddRange(await BuscarListaAsync(cancion, titulo, cancelacion));
+        }
+
+        return OrdenarCandidatos(todos, cancion.Duracion);
+    }
+
+    /// <summary>
+    /// Ordena los candidatos de más a menos probable y quita los repetidos:
+    /// mismo id, o misma letra exacta subida varias veces.
+    /// </summary>
+    internal static List<RegistroLrclib> OrdenarCandidatos(IEnumerable<RegistroLrclib> todos, TimeSpan duracion) =>
+        Ordenar(todos, duracion, ToleranciaCandidatos)
+            .DistinctBy(r => r.Id)
+            .DistinctBy(r => r.Instrumental ? "(instrumental)" : r.SyncedLyrics ?? r.PlainLyrics)
+            .ToList();
+
+    /// <summary>
     /// Quita del título lo que suele impedir encontrar la letra:
     /// artistas invitados y menciones a remasterizaciones.
     /// </summary>
@@ -152,6 +189,13 @@ public sealed class ClienteLrclib : IDisposable
     private async Task<RegistroLrclib?> BuscarPorTextoAsync(
         CancionActual cancion, string titulo, CancellationToken cancelacion)
     {
+        var resultados = await BuscarListaAsync(cancion, titulo, cancelacion);
+        return Ordenar(resultados, cancion.Duracion, ToleranciaDuracion).FirstOrDefault();
+    }
+
+    private async Task<List<RegistroLrclib>> BuscarListaAsync(
+        CancionActual cancion, string titulo, CancellationToken cancelacion)
+    {
         var parametros = new Dictionary<string, string>
         {
             ["track_name"] = titulo,
@@ -162,14 +206,16 @@ public sealed class ClienteLrclib : IDisposable
         respuesta.EnsureSuccessStatusCode();
 
         var resultados = await respuesta.Content.ReadFromJsonAsync<List<RegistroLrclib>>(OpcionesJson, cancelacion);
-        return ElegirMejor(resultados ?? [], cancion.Duracion);
+        return resultados ?? [];
     }
 
     /// <summary>
-    /// De los resultados de una búsqueda, elige el más adecuado:
-    /// primero los que tienen letra sincronizada, y entre ellos el de duración más parecida.
+    /// Filtra y ordena resultados de búsqueda: descarta los que no tienen letra o
+    /// cuya duración se aleja más de la tolerancia, y deja primero los que tienen
+    /// letra sincronizada y, entre ellos, los de duración más parecida.
     /// </summary>
-    private static RegistroLrclib? ElegirMejor(List<RegistroLrclib> resultados, TimeSpan duracion)
+    private static IEnumerable<RegistroLrclib> Ordenar(
+        IEnumerable<RegistroLrclib> resultados, TimeSpan duracion, TimeSpan tolerancia)
     {
         bool hayDuracion = duracion > TimeSpan.Zero;
 
@@ -177,10 +223,9 @@ public sealed class ClienteLrclib : IDisposable
             .Where(r => r.Instrumental
                         || !string.IsNullOrWhiteSpace(r.SyncedLyrics)
                         || !string.IsNullOrWhiteSpace(r.PlainLyrics))
-            .Where(r => !hayDuracion || DiferenciaDuracion(r, duracion) <= ToleranciaDuracion)
+            .Where(r => !hayDuracion || DiferenciaDuracion(r, duracion) <= tolerancia)
             .OrderByDescending(r => !string.IsNullOrWhiteSpace(r.SyncedLyrics))
-            .ThenBy(r => hayDuracion ? DiferenciaDuracion(r, duracion) : TimeSpan.Zero)
-            .FirstOrDefault();
+            .ThenBy(r => hayDuracion ? DiferenciaDuracion(r, duracion) : TimeSpan.Zero);
     }
 
     private static TimeSpan DiferenciaDuracion(RegistroLrclib registro, TimeSpan duracion) =>

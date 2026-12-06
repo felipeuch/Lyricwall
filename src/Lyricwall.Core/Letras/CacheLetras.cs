@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using Lyricwall.Core.Media;
 
@@ -19,6 +20,10 @@ public sealed class CacheLetras
     private static readonly JsonSerializerOptions OpcionesJson = new(JsonSerializerDefaults.Web)
     {
         WriteIndented = true,
+
+        // Guarda tildes y símbolos como texto legible ("Ctrl+Alt+L", "canción")
+        // en vez de códigos como \u002B. Es seguro porque el archivo no se usa en una página web.
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
 
     public CacheLetras(string? carpeta = null)

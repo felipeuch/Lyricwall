@@ -8,19 +8,30 @@ namespace Lyricwall.Core.Letras;
 /// </summary>
 /// <remarks>
 /// Está pensado para llamarse siempre desde el mismo hilo (en la app, el de la
-/// ventana), varias veces por segundo. La búsqueda de la letra corre en segundo
-/// plano y en cada llamada solo se revisa si ya terminó, sin esperarla.
+/// ventana), varias veces por segundo. Las búsquedas de letras corren en segundo
+/// plano y en cada llamada solo se revisa si ya terminaron, sin esperarlas.
 /// </remarks>
 public sealed class SincronizadorLetras
 {
     private const string NotaMusical = "♪";
 
+    // Si la duración de la letra difiere más que esto de la canción,
+    // se avisa que podría ser otra versión (LRCLIB considera iguales ±2 s)
+    private const double ToleranciaDudosaSegundos = 2.5;
+
+    // Cuánto dura en pantalla un aviso temporal, como "No hay otras versiones"
+    private static readonly TimeSpan DuracionNotaTemporal = TimeSpan.FromSeconds(4);
+
     private readonly ServicioLetras _servicio;
 
-    private string? _claveCancion;
-    private CancellationTokenSource? _cancelacionBusqueda;
+    private CancionActual? _cancion;
+    private CancellationTokenSource? _cancelacion;
     private Task<ResultadoLetra>? _busqueda;
+    private Task<ResultadoLetra?>? _busquedaOtraVersion;
     private ResultadoLetra? _resultado;
+
+    private string _notaTemporal = "";
+    private DateTimeOffset _notaTemporalHasta;
 
     public SincronizadorLetras(ServicioLetras servicio)
     {
@@ -28,10 +39,22 @@ public sealed class SincronizadorLetras
     }
 
     /// <summary>
-    /// Se dispara cuando termina la búsqueda de la letra de una canción.
-    /// Útil para registrar qué se encontró.
+    /// Se dispara cuando se obtiene la letra de una canción (al cambiar de canción
+    /// o al elegir otra versión). Útil para registrar qué se encontró.
     /// </summary>
     public event Action<CancionActual, ResultadoLetra>? LetraObtenida;
+
+    /// <summary>
+    /// Corrección de sincronización. Positivo: la letra aparece antes.
+    /// </summary>
+    public TimeSpan Desfase { get; set; }
+
+    /// <summary>
+    /// true si hay una canción con su búsqueda terminada, y por lo tanto
+    /// se puede pedir otra versión de la letra.
+    /// </summary>
+    public bool PuedeProbarOtraVersion =>
+        _cancion is not null && _resultado is not null && _busqueda is null && _busquedaOtraVersion is null;
 
     /// <summary>
     /// Recibe el estado actual de la reproducción y devuelve qué mostrar.
@@ -47,18 +70,53 @@ public sealed class SincronizadorLetras
         var cancion = instantanea.Cancion;
 
         // Cambió la canción: se descarta la letra anterior y se busca la nueva
-        if (cancion.Clave != _claveCancion)
+        if (cancion.Clave != _cancion?.Clave)
         {
             Reiniciar();
-            _claveCancion = cancion.Clave;
-            _cancelacionBusqueda = new CancellationTokenSource();
-            _busqueda = _servicio.ObtenerAsync(cancion, _cancelacionBusqueda.Token);
+            _cancion = cancion;
+            _cancelacion = new CancellationTokenSource();
+            _busqueda = _servicio.ObtenerAsync(cancion, _cancelacion.Token);
         }
 
-        // ¿Terminó la búsqueda? Se revisa sin esperar
-        if (_busqueda is { IsCompleted: true })
+        RevisarBusquedas(cancion);
+
+        bool enPausa = instantanea.Estado != EstadoReproduccion.Reproduciendo;
+        var vista = CrearVista(cancion, instantanea.Posicion + Desfase, enPausa);
+
+        // Avisos que tienen prioridad sobre el de la vista
+        if (_busquedaOtraVersion is not null)
         {
-            _resultado = LeerResultado(_busqueda);
+            vista = vista with { Nota = "Buscando otra versión…" };
+        }
+        else if (DateTimeOffset.UtcNow < _notaTemporalHasta)
+        {
+            vista = vista with { Nota = _notaTemporal };
+        }
+
+        return vista;
+    }
+
+    /// <summary>
+    /// Pide la siguiente versión de la letra. El resultado aparece en las
+    /// próximas llamadas a <see cref="Actualizar"/>.
+    /// </summary>
+    public void ProbarOtraVersion()
+    {
+        if (!PuedeProbarOtraVersion)
+        {
+            return;
+        }
+
+        _cancelacion ??= new CancellationTokenSource();
+        _busquedaOtraVersion = _servicio.ObtenerOtraVersionAsync(
+            _cancion!, _resultado!.Registro?.Id, _cancelacion.Token);
+    }
+
+    private void RevisarBusquedas(CancionActual cancion)
+    {
+        if (_busqueda is { IsCompleted: true } busqueda)
+        {
+            _resultado = LeerResultado(busqueda, () => busqueda.Result);
             _busqueda = null;
 
             if (_resultado is not null)
@@ -67,8 +125,29 @@ public sealed class SincronizadorLetras
             }
         }
 
-        bool enPausa = instantanea.Estado != EstadoReproduccion.Reproduciendo;
-        return CrearVista(cancion, instantanea.Posicion, enPausa);
+        if (_busquedaOtraVersion is { IsCompleted: true } busquedaOtra)
+        {
+            var nueva = LeerResultado(busquedaOtra, () => busquedaOtra.Result);
+            _busquedaOtraVersion = null;
+
+            switch (nueva?.Estado)
+            {
+                case EstadoLetra.Encontrada or EstadoLetra.Instrumental:
+                    _resultado = nueva;
+                    LetraObtenida?.Invoke(cancion, nueva);
+                    MostrarNotaTemporal("Versión cambiada");
+                    break;
+
+                case EstadoLetra.Error:
+                    // Se mantiene la letra que había
+                    MostrarNotaTemporal("Sin conexión con LRCLIB");
+                    break;
+
+                default:
+                    MostrarNotaTemporal("No hay otras versiones de esta letra");
+                    break;
+            }
+        }
     }
 
     private VistaLetra CrearVista(CancionActual cancion, TimeSpan posicion, bool enPausa)
@@ -83,7 +162,10 @@ public sealed class SincronizadorLetras
         switch (_resultado.Estado)
         {
             case EstadoLetra.Encontrada when _resultado.Letra is { EsSincronizada: true } letra:
-                return CrearVistaSincronizada(letra, encabezado, posicion, enPausa);
+                var vista = CrearVistaSincronizada(letra, encabezado, posicion, enPausa);
+                return EsDudosa(_resultado.Registro, cancion)
+                    ? vista with { Nota = "Puede ser otra versión de la canción" }
+                    : vista;
 
             case EstadoLetra.Encontrada:
                 return new VistaLetra(true, "", encabezado, "", "Letra sin sincronizar", enPausa);
@@ -127,6 +209,20 @@ public sealed class SincronizadorLetras
         return new VistaLetra(true, Texto(indice - 1), Texto(indice), Texto(indice + 1), "", enPausa);
     }
 
+    /// <summary>
+    /// La letra es "dudosa" si su duración en LRCLIB se aleja de la de la canción:
+    /// probablemente corresponde a otra versión (remix, edición de radio, etc.).
+    /// </summary>
+    private static bool EsDudosa(RegistroLrclib? registro, CancionActual cancion)
+    {
+        if (registro is null || registro.Duration <= 0 || cancion.Duracion <= TimeSpan.Zero)
+        {
+            return false;
+        }
+
+        return Math.Abs(registro.Duration - cancion.Duracion.TotalSeconds) > ToleranciaDudosaSegundos;
+    }
+
     private static string Encabezado(CancionActual cancion)
     {
         if (string.IsNullOrWhiteSpace(cancion.Artista))
@@ -139,7 +235,17 @@ public sealed class SincronizadorLetras
             : $"{cancion.Titulo} — {cancion.Artista}";
     }
 
-    private static ResultadoLetra? LeerResultado(Task<ResultadoLetra> busqueda)
+    private void MostrarNotaTemporal(string nota)
+    {
+        _notaTemporal = nota;
+        _notaTemporalHasta = DateTimeOffset.UtcNow + DuracionNotaTemporal;
+    }
+
+    /// <summary>
+    /// Lee el resultado de una búsqueda terminada. Si se canceló devuelve null;
+    /// si falló de forma inesperada lo convierte en un resultado de error.
+    /// </summary>
+    private static ResultadoLetra? LeerResultado(Task busqueda, Func<ResultadoLetra?> obtenerResultado)
     {
         if (busqueda.IsCanceled)
         {
@@ -152,18 +258,20 @@ public sealed class SincronizadorLetras
             return ResultadoLetra.ConError(mensaje);
         }
 
-        return busqueda.Result;
+        return obtenerResultado();
     }
 
     private void Reiniciar()
     {
-        // Se cancela la búsqueda anterior si seguía en curso. No se libera (Dispose)
-        // el CancellationTokenSource porque la búsqueda cancelada podría seguir
+        // Se cancelan las búsquedas en curso. No se libera (Dispose) el
+        // CancellationTokenSource porque una búsqueda cancelada podría seguir
         // usándolo unos instantes; al no tener temporizadores, no hace falta liberarlo.
-        _cancelacionBusqueda?.Cancel();
-        _cancelacionBusqueda = null;
+        _cancelacion?.Cancel();
+        _cancelacion = null;
         _busqueda = null;
+        _busquedaOtraVersion = null;
         _resultado = null;
-        _claveCancion = null;
+        _cancion = null;
+        _notaTemporalHasta = default;
     }
 }

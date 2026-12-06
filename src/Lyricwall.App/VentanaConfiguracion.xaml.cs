@@ -1,0 +1,158 @@
+using System.Windows;
+using System.Windows.Input;
+using Lyricwall.App.Atajos;
+using Lyricwall.Core.Ajustes;
+
+namespace Lyricwall.App;
+
+/// <summary>
+/// Ventana de configuración. Modifica directamente la configuración de la app
+/// y avisa en cada cambio, para que la letra se actualice en vivo.
+/// </summary>
+public partial class VentanaConfiguracion : Window
+{
+    private const string AyudaAtajo =
+        "Haz clic en la caja y presiona la nueva combinación (por ejemplo Ctrl+Alt+L).";
+
+    private readonly Configuracion _configuracion;
+    private readonly Action _alCambiar;
+    private readonly Func<string, bool> _cambiarAtajo;
+    private readonly Action _moverVentana;
+
+    // Mientras se cargan los valores, los controles disparan eventos de cambio:
+    // esta marca evita tratarlos como cambios del usuario
+    private bool _cargando = true;
+
+    /// <param name="configuracion">La configuración que se edita.</param>
+    /// <param name="alCambiar">Se llama después de cada cambio, para aplicarlo a la letra.</param>
+    /// <param name="cambiarAtajo">Intenta activar un atajo nuevo; devuelve false si no se pudo.</param>
+    /// <param name="moverVentana">Activa el modo para arrastrar la letra.</param>
+    public VentanaConfiguracion(
+        Configuracion configuracion,
+        Action alCambiar,
+        Func<string, bool> cambiarAtajo,
+        Action moverVentana)
+    {
+        _configuracion = configuracion;
+        _alCambiar = alCambiar;
+        _cambiarAtajo = cambiarAtajo;
+        _moverVentana = moverVentana;
+
+        InitializeComponent();
+        CargarValores();
+        MensajeAtajo.Text = AyudaAtajo;
+    }
+
+    private void CargarValores()
+    {
+        _cargando = true;
+
+        SliderOpacidad.Value = _configuracion.Opacidad;
+        SliderTamano.Value = _configuracion.TamanoFuente;
+        SliderDesfase.Value = _configuracion.DesfaseMs;
+        CajaAtajo.Text = _configuracion.Atajo;
+
+        _cargando = false;
+        ActualizarEtiquetas();
+    }
+
+    private void ActualizarEtiquetas()
+    {
+        ValorOpacidad.Text = $"{_configuracion.Opacidad:P0}";
+        ValorTamano.Text = $"{_configuracion.TamanoFuente:0} px";
+
+        int desfase = _configuracion.DesfaseMs;
+        ValorDesfase.Text = $"{desfase:+0;-0;0} ms";
+        AyudaDesfase.Text = desfase switch
+        {
+            > 0 => "La letra aparece antes. Úsalo si la letra va atrasada respecto a la música.",
+            < 0 => "La letra aparece después. Úsalo si la letra va adelantada respecto a la música.",
+            _ => "Sin corrección. Muévelo si la letra va adelantada o atrasada respecto a la música.",
+        };
+    }
+
+    private void AlCambiarOpacidad(object sender, RoutedPropertyChangedEventArgs<double> e) =>
+        Cambiar(() => _configuracion.Opacidad = Math.Round(e.NewValue, 2));
+
+    private void AlCambiarTamano(object sender, RoutedPropertyChangedEventArgs<double> e) =>
+        Cambiar(() => _configuracion.TamanoFuente = e.NewValue);
+
+    private void AlCambiarDesfase(object sender, RoutedPropertyChangedEventArgs<double> e) =>
+        Cambiar(() => _configuracion.DesfaseMs = (int)e.NewValue);
+
+    private void Cambiar(Action aplicar)
+    {
+        if (_cargando)
+        {
+            return;
+        }
+
+        aplicar();
+        ActualizarEtiquetas();
+        _alCambiar();
+    }
+
+    private void AlMover(object sender, RoutedEventArgs e) => _moverVentana();
+
+    private void AlRestablecerPosicion(object sender, RoutedEventArgs e)
+    {
+        _configuracion.CentroX = null;
+        _configuracion.BaseY = null;
+        _alCambiar();
+    }
+
+    private void AlRestablecerValores(object sender, RoutedEventArgs e)
+    {
+        _configuracion.RestablecerValores();
+        CargarValores();
+        _alCambiar();
+    }
+
+    /// <summary>
+    /// Captura la combinación de teclas presionada en la caja del atajo.
+    /// </summary>
+    private void AlPresionarTeclaAtajo(object sender, KeyEventArgs e)
+    {
+        // Con Alt, WPF informa la tecla en SystemKey en vez de Key
+        var tecla = e.Key switch
+        {
+            Key.System => e.SystemKey,
+            Key.ImeProcessed => e.ImeProcessedKey,
+            _ => e.Key,
+        };
+
+        // Tab sin modificadores sigue sirviendo para pasar al siguiente control
+        if (tecla == Key.Tab && Keyboard.Modifiers == ModifierKeys.None)
+        {
+            return;
+        }
+
+        e.Handled = true;
+
+        var atajo = Atajo.DesdeTeclas(Keyboard.Modifiers, tecla);
+        if (atajo is null)
+        {
+            MensajeAtajo.Text = "El atajo debe incluir Ctrl, Alt o Win, más otra tecla.";
+            return;
+        }
+
+        var texto = atajo.Value.ToString();
+        if (texto == _configuracion.Atajo)
+        {
+            MensajeAtajo.Text = AyudaAtajo;
+            return;
+        }
+
+        if (_cambiarAtajo(texto))
+        {
+            CajaAtajo.Text = texto;
+            MensajeAtajo.Text = $"Listo: {texto} muestra u oculta la letra.";
+        }
+        else
+        {
+            MensajeAtajo.Text = $"No se pudo usar {texto}: probablemente lo usa Windows u otra aplicación.";
+        }
+    }
+
+    private void AlCerrar(object sender, RoutedEventArgs e) => Close();
+}

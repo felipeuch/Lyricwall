@@ -1,20 +1,36 @@
 <!--
-  Lyricwall.App: la aplicación de escritorio (WPF) con la ventana de letras.
+  Lyricwall.App: la aplicación de escritorio (WPF) con la ventana de letras,
+  el icono en la bandeja del sistema y la ventana de configuración.
 -->
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <!--
-      Por ahora "Exe": junto a la ventana se abre una consola con mensajes de
-      diagnóstico. Cerrar esa consola (o Ctrl+C en ella) cierra la app, ya que
-      todavía no hay icono en la bandeja del sistema. En la fase 4 pasará a
-      "WinExe", que no muestra consola.
-    -->
-    <OutputType>Exe</OutputType>
+    <!-- WinExe: aplicación de ventanas, sin consola -->
+    <OutputType>WinExe</OutputType>
     <UseWPF>true</UseWPF>
+
+    <!-- Windows Forms se usa solo para el icono de la bandeja (NotifyIcon), que WPF no trae -->
+    <UseWindowsForms>true</UseWindowsForms>
+
     <RootNamespace>Lyricwall.App</RootNamespace>
     <AssemblyName>Lyricwall</AssemblyName>
+    <ApplicationIcon>Recursos\Lyricwall.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!--
+      Al activar Windows Forms se agregan "using" automáticos de System.Windows.Forms
+      y System.Drawing, que chocan con nombres de WPF (Application, MessageBox, Brush...).
+      Se quitan y Windows Forms se usa con su nombre completo solo donde hace falta.
+    -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- El icono queda incluido dentro del .exe -->
+    <Resource Include="Recursos\Lyricwall.ico" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Lyricwall.Core\Lyricwall.Core.csproj" />

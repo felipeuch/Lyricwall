@@ -3,7 +3,7 @@
   ventanas y fuera de la barra de tareas. Que los clics la atraviesen se configura
   en el código (VentanaLetras.xaml.cs), porque WPF no tiene una propiedad para eso.
 
-  SizeToContent="Height": el alto se ajusta solo al texto; el ancho se fija al cargar.
+  SizeToContent="Height": el alto se ajusta solo al texto; el ancho se fija al crearla.
 -->
 <Window x:Class="Lyricwall.App.VentanaLetras"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -42,11 +42,18 @@
     </Style>
   </Window.Resources>
 
-  <StackPanel x:Name="Contenido" Margin="12">
-    <TextBlock x:Name="TextoAnterior" FontSize="20" Opacity="0.55" />
-    <TextBlock x:Name="TextoActual" FontSize="32" FontWeight="SemiBold" />
-    <TextBlock x:Name="TextoSiguiente" FontSize="20" Opacity="0.55" />
-    <TextBlock x:Name="TextoNota" FontSize="14" Opacity="0.75" FontStyle="Italic" />
-  </StackPanel>
+  <!--
+    Marco: invisible normalmente. En el modo "mover" se le pone un fondo oscuro
+    y un borde, para ver el área que se arrastra (y para que reciba el mouse:
+    Windows deja pasar los clics por las zonas 100 % transparentes).
+  -->
+  <Border x:Name="Marco" CornerRadius="10" BorderThickness="1">
+    <StackPanel x:Name="Contenido" Margin="12">
+      <TextBlock x:Name="TextoAnterior" FontSize="20" Opacity="0.55" />
+      <TextBlock x:Name="TextoActual" FontSize="32" FontWeight="SemiBold" />
+      <TextBlock x:Name="TextoSiguiente" FontSize="20" Opacity="0.55" />
+      <TextBlock x:Name="TextoNota" FontSize="14" Opacity="0.75" FontStyle="Italic" />
+    </StackPanel>
+  </Border>
 
 </Window>

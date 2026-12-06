@@ -24,13 +24,24 @@ internal static class EstilosVentana
     private const long WS_EX_NOACTIVATE = 0x08000000;
 
     /// <summary>
-    /// Hace que la ventana deje pasar los clics, no aparezca en Alt+Tab
-    /// y no robe el foco.
+    /// Configura la ventana de letras: deja pasar los clics, no aparece en Alt+Tab
+    /// y no roba el foco.
     /// </summary>
-    public static void HacerTransparenteAlMouse(IntPtr hwnd)
+    public static void ConfigurarVentanaFlotante(IntPtr hwnd)
     {
         long estilos = ObtenerEstilosExtendidos(hwnd);
         estilos |= WS_EX_TRANSPARENT | WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
+        EstablecerEstilosExtendidos(hwnd, estilos);
+    }
+
+    /// <summary>
+    /// Activa o desactiva que los clics atraviesen la ventana.
+    /// Se desactiva solo mientras el usuario la arrastra para moverla.
+    /// </summary>
+    public static void EstablecerClickThrough(IntPtr hwnd, bool activo)
+    {
+        long estilos = ObtenerEstilosExtendidos(hwnd);
+        estilos = activo ? estilos | WS_EX_TRANSPARENT : estilos & ~WS_EX_TRANSPARENT;
         EstablecerEstilosExtendidos(hwnd, estilos);
     }
 

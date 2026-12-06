@@ -1,8 +1,11 @@
 <!--
-  Punto de entrada de la app WPF. StartupUri indica qué ventana abrir al iniciar.
+  Punto de entrada de la app WPF.
+  ShutdownMode="OnExplicitShutdown": la app no se cierra al cerrar una ventana
+  (por ejemplo, la de configuración), sino solo con "Salir" en la bandeja.
+  Las ventanas se crean en App.xaml.cs.
 -->
 <Application x:Class="Lyricwall.App.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             StartupUri="VentanaLetras.xaml">
+             ShutdownMode="OnExplicitShutdown">
 </Application>

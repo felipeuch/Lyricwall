@@ -12,7 +12,7 @@ En desarrollo, por fases:
 
 - [x] **Fase 1**: detectar la canción actual y su posición (SMTC)
 - [x] **Fase 2**: obtener y parsear la letra sincronizada desde LRCLIB
-- [ ] **Fase 3**: ventana transparente con la línea actual resaltada
+- [x] **Fase 3**: ventana transparente con la línea actual resaltada
 - [ ] **Fase 4**: configuración (opacidad, fuente, posición) e icono en la bandeja del sistema,
   con opción para probar otra versión de la letra cuando la elegida no calza
 - [ ] **Fase 5**: modo fondo de pantalla (detrás de los íconos)
@@ -32,6 +32,20 @@ En desarrollo, por fases:
 - Windows 10 (versión 2004) o Windows 11
 - [SDK de .NET 10](https://dotnet.microsoft.com/download) para compilar
 
+## Uso
+
+Al iniciar, Lyricwall muestra la letra abajo al centro de la pantalla y agrega un
+icono en la bandeja del sistema (junto al reloj). Desde su menú puedes:
+
+- **Mostrar letra**: mostrarla u ocultarla (atajo por defecto: `Ctrl+Alt+L`).
+- **Mover ventana de letras**: arrastrar la letra a otra posición. Clic derecho para cancelar.
+- **Probar otra versión de la letra**: cuando la letra no calza con la canción,
+  pasa a otra versión disponible en LRCLIB y la recuerda para la próxima vez.
+- **Configuración** (también con doble clic en el icono): opacidad, tamaño de la letra,
+  desfase de sincronización y atajo de teclado. Los cambios se ven en vivo.
+
+La letra deja pasar los clics: puedes usar lo que está detrás como si no estuviera.
+
 ## Compilar y ejecutar
 
 Desde la carpeta del proyecto:
@@ -44,7 +58,13 @@ dotnet run --project src/Lyricwall.App
 dotnet run --project src/Lyricwall.Consola
 ```
 
-Las letras descargadas se guardan en `%LOCALAPPDATA%\Lyricwall\cache\letras`.
+Archivos que usa Lyricwall:
+
+| Qué | Dónde |
+|---|---|
+| Configuración | `%APPDATA%\Lyricwall\configuracion.json` |
+| Letras descargadas | `%LOCALAPPDATA%\Lyricwall\cache\letras` |
+| Registro de diagnóstico | `%LOCALAPPDATA%\Lyricwall\lyricwall.log` |
 
 ## Estructura
 
@@ -52,9 +72,9 @@ Las letras descargadas se guardan en `%LOCALAPPDATA%\Lyricwall\cache\letras`.
 Lyricwall.slnx               Solución que agrupa los proyectos
 Directory.Build.props        Configuración común a todos los proyectos
 src/
-  Lyricwall.Core/            Lógica sin interfaz: detección, letras, caché
+  Lyricwall.Core/            Lógica sin interfaz: detección, letras, caché, configuración
   Lyricwall.Consola/         Programa de pruebas en consola (fases 1 y 2)
-  Lyricwall.App/             App de escritorio (WPF) con la ventana de letras
+  Lyricwall.App/             App de escritorio (WPF): ventana de letras, bandeja y configuración
 ```
 
 ## Licencia
