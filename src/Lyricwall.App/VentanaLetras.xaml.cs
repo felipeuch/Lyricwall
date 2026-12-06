@@ -177,6 +177,8 @@ public partial class VentanaLetras : Window
         Height = CalcularAlto();
         AjustarAnchoLineas();
 
+        _sincronizador.AvisarVersionDudosa = configuracion.AvisoVersionDudosa;
+
         Mostrar(_ultimaVista);
         Posicionar();
     }

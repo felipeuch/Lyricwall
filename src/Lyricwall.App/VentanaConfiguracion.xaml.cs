@@ -80,6 +80,7 @@ public partial class VentanaConfiguracion : Window
         SliderTamano.Value = _configuracion.TamanoFuente;
         SliderAncho.Value = _configuracion.AnchoVentana ?? _anchoActual();
         CasillaAnimaciones.IsChecked = _configuracion.Animaciones;
+        CasillaAvisoVersion.IsChecked = _configuracion.AvisoVersionDudosa;
         SliderDesfaseSpotify.Value = _configuracion.DesfaseSpotifyMs;
         SliderDesfaseAppleMusic.Value = _configuracion.DesfaseAppleMusicMs;
         SliderDesfaseOtras.Value = _configuracion.DesfaseOtrasMs;
@@ -167,6 +168,9 @@ public partial class VentanaConfiguracion : Window
 
     private void AlCambiarAnimaciones(object sender, RoutedEventArgs e) =>
         Cambiar(() => _configuracion.Animaciones = CasillaAnimaciones.IsChecked == true);
+
+    private void AlCambiarAvisoVersion(object sender, RoutedEventArgs e) =>
+        Cambiar(() => _configuracion.AvisoVersionDudosa = CasillaAvisoVersion.IsChecked == true);
 
     private void AlCambiarDesfaseSpotify(object sender, RoutedPropertyChangedEventArgs<double> e) =>
         Cambiar(() => _configuracion.DesfaseSpotifyMs = (int)e.NewValue);

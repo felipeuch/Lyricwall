@@ -50,6 +50,13 @@ public sealed class SincronizadorLetras
     public TimeSpan Desfase { get; set; }
 
     /// <summary>
+    /// Si se avisa "Puede ser otra versión de la canción" cuando la duración de la letra
+    /// no coincide con la de la canción. Desactivado por defecto: las apps suelen informar
+    /// duraciones algo distintas a las de LRCLIB aunque la letra calce bien.
+    /// </summary>
+    public bool AvisarVersionDudosa { get; set; }
+
+    /// <summary>
     /// true si hay una canción con su búsqueda terminada, y por lo tanto
     /// se puede pedir otra versión de la letra.
     /// </summary>
@@ -163,7 +170,7 @@ public sealed class SincronizadorLetras
         {
             case EstadoLetra.Encontrada when _resultado.Letra is { EsSincronizada: true } letra:
                 var vista = CrearVistaSincronizada(letra, encabezado, posicion, enPausa);
-                return EsDudosa(_resultado.Registro, cancion)
+                return AvisarVersionDudosa && EsDudosa(_resultado.Registro, cancion)
                     ? vista with { Nota = "Puede ser otra versión de la canción" }
                     : vista;
 

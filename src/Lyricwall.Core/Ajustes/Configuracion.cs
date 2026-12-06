@@ -63,6 +63,12 @@ public sealed class Configuracion
     /// <summary>Si el cambio de línea se anima (deslizamiento estilo Spotify).</summary>
     public bool Animaciones { get; set; } = true;
 
+    /// <summary>
+    /// Si se avisa cuando la letra puede ser de otra versión de la canción
+    /// (duración distinta en LRCLIB). Desactivado por defecto.
+    /// </summary>
+    public bool AvisoVersionDudosa { get; set; }
+
     /// <summary>Combinación de teclas para mostrar u ocultar la letra, por ejemplo "Ctrl+Alt+L".</summary>
     public string Atajo { get; set; } = AtajoPorDefecto;
 
@@ -136,6 +142,7 @@ public sealed class Configuracion
         TamanoFuente = TamanoPorDefecto;
         AnchoVentana = null;
         Animaciones = true;
+        AvisoVersionDudosa = false;
         DesfaseSpotifyMs = 0;
         DesfaseAppleMusicMs = DesfaseAppleMusicPorDefectoMs;
         DesfaseOtrasMs = 0;

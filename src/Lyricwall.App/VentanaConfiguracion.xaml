@@ -100,6 +100,14 @@
     <Slider x:Name="SliderDesfaseOtras" Minimum="-3000" Maximum="3000" TickFrequency="100"
             ValueChanged="AlCambiarDesfaseOtras" />
 
+    <CheckBox x:Name="CasillaAvisoVersion"
+              Content="Avisar cuando la letra puede ser de otra versión"
+              Margin="0,4,0,0"
+              Checked="AlCambiarAvisoVersion"
+              Unchecked="AlCambiarAvisoVersion" />
+    <TextBlock Style="{StaticResource Ayuda}"
+               Text="Muestra un aviso si la duración de la letra en LRCLIB no coincide con la de la canción. Puede aparecer aunque la letra calce bien." />
+
     <!-- Atajo -->
     <TextBlock Style="{StaticResource Titulo}" Text="Atajo de teclado" />
 
