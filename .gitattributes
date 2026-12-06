@@ -1,0 +1,13 @@
+# Saltos de línea del proyecto.
+#
+# Windows usa CRLF al final de cada línea y Linux/macOS usan LF. Sin una regla,
+# git convierte entre ambos según la configuración de cada PC y muestra avisos como
+# "LF will be replaced by CRLF". Con esta regla todos los archivos de texto usan LF,
+# tanto en el repositorio como en la carpeta de trabajo, en cualquier sistema.
+# Visual Studio, VS Code, .NET y PowerShell funcionan sin problema con LF.
+* text=auto eol=lf
+
+# Archivos binarios: git nunca debe modificarlos
+*.png binary
+*.ico binary
+*.exe binary
