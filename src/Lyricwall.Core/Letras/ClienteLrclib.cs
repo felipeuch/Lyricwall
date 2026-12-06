@@ -21,9 +21,11 @@ public sealed class ClienteLrclib : IFuenteLetras
     private const string UrlBase = "https://lrclib.net";
 
     // LRCLIB pide identificar la app con nombre, versión y un enlace o correo.
+    // La versión se toma del proyecto (Directory.Build.props).
     // Pendiente: agregar la URL del repositorio cuando esté publicado,
-    // por ejemplo "Lyricwall/0.1.0 (+https://github.com/usuario/Lyricwall)".
-    private const string AgenteUsuario = "Lyricwall/0.1.0";
+    // por ejemplo "Lyricwall/1.0.0 (+https://github.com/usuario/Lyricwall)".
+    private static readonly string AgenteUsuario =
+        $"Lyricwall/{typeof(ClienteLrclib).Assembly.GetName().Version?.ToString(3) ?? "1.0.0"}";
 
     // En la búsqueda flexible aceptamos algo más de diferencia que los ±2 s de /api/get,
     // porque cada app de música puede informar una duración algo distinta

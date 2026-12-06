@@ -1,6 +1,9 @@
+using System.IO;
+using System.Security;
 using System.Windows;
 using System.Windows.Input;
 using Lyricwall.App.Atajos;
+using Lyricwall.App.Nativo;
 using Lyricwall.Core.Ajustes;
 
 namespace Lyricwall.App;
@@ -66,6 +69,57 @@ public partial class VentanaConfiguracion : Window
         SliderDesfase.Value = _configuracion.DesfaseMs;
         CajaAtajo.Text = _configuracion.Atajo;
 
+        // El inicio con Windows no está en la configuración: se lee del registro de Windows,
+        // así refleja también si se desactivó desde el Administrador de tareas
+        CasillaInicio.IsChecked = LeerInicioConWindows();
+
+        _cargando = false;
+        ActualizarEtiquetas();
+    }
+
+    private static bool LeerInicioConWindows()
+    {
+        try
+        {
+            return InicioConWindows.EstaActivado;
+        }
+        catch (Exception ex) when (ex is SecurityException or UnauthorizedAccessException or IOException)
+        {
+            return false;
+        }
+    }
+
+    private void AlCambiarInicio(object sender, RoutedEventArgs e)
+    {
+        if (_cargando)
+        {
+            return;
+        }
+
+        try
+        {
+            if (CasillaInicio.IsChecked == true)
+            {
+                InicioConWindows.Activar();
+                Registro.Escribir("Inicio con Windows activado");
+            }
+            else
+            {
+                InicioConWindows.Desactivar();
+                Registro.Escribir("Inicio con Windows desactivado");
+            }
+        }
+        catch (Exception ex) when (ex is SecurityException or UnauthorizedAccessException or IOException
+                                       or InvalidOperationException)
+        {
+            Registro.Escribir($"No se pudo cambiar el inicio con Windows: {ex.Message}");
+            MessageBox.Show(this, $"No se pudo cambiar el inicio con Windows:\n{ex.Message}",
+                "Lyricwall", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+
+        // Mostrar el estado real, por si no se pudo cambiar
+        _cargando = true;
+        CasillaInicio.IsChecked = LeerInicioConWindows();
         _cargando = false;
         ActualizarEtiquetas();
     }
@@ -75,6 +129,11 @@ public partial class VentanaConfiguracion : Window
         ValorOpacidad.Text = $"{_configuracion.Opacidad:P0}";
         ValorTamano.Text = $"{_configuracion.TamanoFuente:0} px";
         ValorAncho.Text = $"{SliderAncho.Value:0} px";
+
+        AyudaInicio.Text = InicioConWindows.EsVersionDeDesarrollo
+            ? "Estás usando la versión de desarrollo (dotnet run). Activa esta opción desde el Lyricwall.exe " +
+              "publicado, para que Windows abra esa copia al encender el PC."
+            : "Lyricwall se abrirá en la bandeja del sistema al iniciar sesión.";
 
         int desfase = _configuracion.DesfaseMs;
         ValorDesfase.Text = $"{desfase:+0;-0;0} ms";

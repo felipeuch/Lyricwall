@@ -48,7 +48,18 @@ public partial class App : Application
 
         // Un error no previsto se anota en el registro en vez de cerrar la app de golpe
         DispatcherUnhandledException += AlOcurrirErrorNoControlado;
-        Registro.Escribir("Lyricwall iniciado");
+        var version = typeof(App).Assembly.GetName().Version?.ToString(3);
+        Registro.Escribir($"Lyricwall {version} iniciado");
+
+        // Si el .exe se movió de carpeta, que el inicio con Windows apunte a la nueva ubicación
+        try
+        {
+            Nativo.InicioConWindows.ActualizarRutaSiCambio();
+        }
+        catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException)
+        {
+            Registro.Escribir($"No se pudo revisar el inicio con Windows: {ex.Message}");
+        }
 
         _configuracion = _almacen.Cargar();
 

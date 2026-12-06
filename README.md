@@ -8,15 +8,15 @@ Gratuita, liviana y de código abierto.
 
 ## Estado
 
-En desarrollo, por fases:
+Versión 1.0. Desarrollada por fases:
 
 - [x] **Fase 1**: detectar la canción actual y su posición (SMTC)
 - [x] **Fase 2**: obtener y parsear la letra sincronizada desde LRCLIB
 - [x] **Fase 3**: ventana transparente con la línea actual resaltada
-- [ ] **Fase 4**: configuración (opacidad, fuente, posición) e icono en la bandeja del sistema,
+- [x] **Fase 4**: configuración (opacidad, fuente, posición) e icono en la bandeja del sistema,
   con opción para probar otra versión de la letra cuando la elegida no calza
-- [ ] **Fase 5**: modo fondo de pantalla (detrás de los íconos)
-- [ ] **Fase 6**: ejecutable e inicio automático con Windows
+- ~~**Fase 5**: modo fondo de pantalla (detrás de los íconos)~~ (descartada: se probó y se prefirió solo el modo flotante)
+- [x] **Fase 6**: ejecutable e inicio automático con Windows
 
 ## Cómo funciona
 
@@ -27,10 +27,15 @@ En desarrollo, por fases:
    pública y gratuita de letras sincronizadas en formato LRC.
 3. **Visualización**: ventana sin bordes y transparente; los clics fuera del texto pasan a lo que está detrás.
 
-## Requisitos
+## Instalación
 
-- Windows 10 (versión 2004) o Windows 11
-- [SDK de .NET 10](https://dotnet.microsoft.com/download) para compilar
+1. Descarga `Lyricwall.exe` (o genéralo tú mismo, ver más abajo).
+2. Guárdalo en una carpeta fija, por ejemplo `C:\Programas\Lyricwall`.
+3. Ábrelo. No necesita instalación ni tener .NET instalado.
+4. Si quieres que se abra solo al encender el PC, actívalo en
+   **Configuración → Sistema → Iniciar Lyricwall al encender el PC**.
+
+Requisitos: Windows 10 (versión 2004) o Windows 11, de 64 bits.
 
 ## Uso
 
@@ -56,7 +61,7 @@ El cambio de línea se anima con un deslizamiento suave (se puede desactivar en 
 
 ## Compilar y ejecutar
 
-Desde la carpeta del proyecto:
+Necesitas el [SDK de .NET 10](https://dotnet.microsoft.com/download). Desde la carpeta del proyecto:
 
 ```powershell
 # App con la ventana de letras
@@ -65,6 +70,14 @@ dotnet run --project src/Lyricwall.App
 # Programa de pruebas en consola
 dotnet run --project src/Lyricwall.Consola
 ```
+
+Para generar el `Lyricwall.exe` para compartir (un solo archivo, con .NET incluido):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\publicar.ps1
+```
+
+Queda en la carpeta `publish`.
 
 Archivos que usa Lyricwall:
 
@@ -78,7 +91,8 @@ Archivos que usa Lyricwall:
 
 ```
 Lyricwall.slnx               Solución que agrupa los proyectos
-Directory.Build.props        Configuración común a todos los proyectos
+Directory.Build.props        Configuración común a todos los proyectos (incluida la versión)
+publicar.ps1                 Genera el Lyricwall.exe para compartir
 src/
   Lyricwall.Core/            Lógica sin interfaz: detección, letras, caché, configuración
   Lyricwall.Consola/         Programa de pruebas en consola (fases 1 y 2)

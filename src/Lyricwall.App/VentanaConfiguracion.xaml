@@ -97,6 +97,15 @@
              PreviewKeyDown="AlPresionarTeclaAtajo" />
     <TextBlock x:Name="MensajeAtajo" Style="{StaticResource Ayuda}" />
 
+    <!-- Sistema -->
+    <TextBlock Style="{StaticResource Titulo}" Text="Sistema" />
+
+    <CheckBox x:Name="CasillaInicio"
+              Content="Iniciar Lyricwall al encender el PC"
+              Checked="AlCambiarInicio"
+              Unchecked="AlCambiarInicio" />
+    <TextBlock x:Name="AyudaInicio" Style="{StaticResource Ayuda}" />
+
     <!-- Botones -->
     <DockPanel Margin="0,24,0,0" LastChildFill="False">
       <Button Content="Restablecer valores" Click="AlRestablecerValores" />
