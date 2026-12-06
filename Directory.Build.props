@@ -1,0 +1,27 @@
+<!--
+  Configuración común para todos los proyectos de la solución.
+  MSBuild aplica este archivo automáticamente a cada .csproj que esté
+  en esta carpeta o en sus subcarpetas, así no se repite en cada proyecto.
+-->
+<Project>
+
+  <PropertyGroup>
+    <!--
+      .NET 10 (LTS) + SDK de Windows 10 versión 2004 (19041).
+      El sufijo "-windows10.0.19041.0" habilita las APIs de Windows (WinRT),
+      entre ellas SMTC, que usamos para detectar la canción.
+    -->
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+
+    <!-- Avisa en compilación cuando algo podría ser null -->
+    <Nullable>enable</Nullable>
+
+    <!-- Agrega automáticamente los "using" más comunes (System, System.IO, etc.) -->
+    <ImplicitUsings>enable</ImplicitUsings>
+
+    <Authors>Felipe</Authors>
+    <Product>Lyricwall</Product>
+  </PropertyGroup>
+
+</Project>

@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Lyricwall.Consola/Lyricwall.Consola.csproj" />
+    <Project Path="src/Lyricwall.Core/Lyricwall.Core.csproj" />
+  </Folder>
+</Solution>

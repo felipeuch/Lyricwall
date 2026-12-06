@@ -1,0 +1,12 @@
+<!--
+  Lyricwall.Core: biblioteca con la lógica de la app, sin interfaz gráfica.
+  Detección de la canción (SMTC), y más adelante letras (LRCLIB), parser LRC y caché.
+  La usan tanto la consola de pruebas como la app WPF.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Lyricwall.Core</RootNamespace>
+  </PropertyGroup>
+
+</Project>
