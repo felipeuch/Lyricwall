@@ -153,7 +153,7 @@ public partial class VentanaLetras : Window
     }
 
     /// <summary>
-    /// Aplica opacidad, tamaño, ancho, desfase y posición. Se llama al iniciar
+    /// Aplica opacidad, tamaño, ancho y posición. Se llama al iniciar
     /// y cada vez que cambia algo en la ventana de configuración.
     /// </summary>
     public void AplicarConfiguracion(Configuracion configuracion)
@@ -176,8 +176,6 @@ public partial class VentanaLetras : Window
 
         Height = CalcularAlto();
         AjustarAnchoLineas();
-
-        _sincronizador.Desfase = TimeSpan.FromMilliseconds(configuracion.DesfaseMs);
 
         Mostrar(_ultimaVista);
         Posicionar();
@@ -251,6 +249,13 @@ public partial class VentanaLetras : Window
                 // Por ejemplo, una sesión que se cierra justo al consultarla
                 Registro.Escribir($"Aviso: {ex.Message}");
                 return;
+            }
+
+            // Cada app tiene su propio desfase (Apple Music, por ejemplo, informa la posición más tarde)
+            if (instantanea is not null)
+            {
+                var app = AppsMusica.Detectar(instantanea.Cancion.App);
+                _sincronizador.Desfase = TimeSpan.FromMilliseconds(_configuracion.DesfasePara(app));
             }
 
             Mostrar(_sincronizador.Actualizar(instantanea));

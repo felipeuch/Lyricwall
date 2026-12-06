@@ -2,6 +2,7 @@ using System.IO;
 using System.Security;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Navigation;
 using Lyricwall.App.Atajos;
 using Lyricwall.App.Nativo;
 using Lyricwall.Core.Ajustes;
@@ -52,6 +53,19 @@ public partial class VentanaConfiguracion : Window
 
         ActualizarValores();
         MensajeAtajo.Text = AyudaAtajo;
+
+        // Pie con la versión y el autor
+        TextoVersion.Text = $"Lyricwall {Autor.Version}";
+        NombreAutor.Text = Autor.Nombre;
+        EnlaceAutor.NavigateUri = new Uri(Autor.UrlLinkedIn);
+        EnlaceAutor.ToolTip = "Ver perfil en LinkedIn";
+    }
+
+    // Un enlace en una ventana WPF no abre el navegador solo: hay que hacerlo aquí
+    private void AlAbrirEnlaceAutor(object sender, RequestNavigateEventArgs e)
+    {
+        Autor.AbrirLinkedIn();
+        e.Handled = true;
     }
 
     /// <summary>
@@ -66,7 +80,9 @@ public partial class VentanaConfiguracion : Window
         SliderTamano.Value = _configuracion.TamanoFuente;
         SliderAncho.Value = _configuracion.AnchoVentana ?? _anchoActual();
         CasillaAnimaciones.IsChecked = _configuracion.Animaciones;
-        SliderDesfase.Value = _configuracion.DesfaseMs;
+        SliderDesfaseSpotify.Value = _configuracion.DesfaseSpotifyMs;
+        SliderDesfaseAppleMusic.Value = _configuracion.DesfaseAppleMusicMs;
+        SliderDesfaseOtras.Value = _configuracion.DesfaseOtrasMs;
         CajaAtajo.Text = _configuracion.Atajo;
 
         // El inicio con Windows no está en la configuración: se lee del registro de Windows,
@@ -135,14 +151,9 @@ public partial class VentanaConfiguracion : Window
               "publicado, para que Windows abra esa copia al encender el PC."
             : "Lyricwall se abrirá en la bandeja del sistema al iniciar sesión.";
 
-        int desfase = _configuracion.DesfaseMs;
-        ValorDesfase.Text = $"{desfase:+0;-0;0} ms";
-        AyudaDesfase.Text = desfase switch
-        {
-            > 0 => "La letra aparece antes. Úsalo si la letra va atrasada respecto a la música.",
-            < 0 => "La letra aparece después. Úsalo si la letra va adelantada respecto a la música.",
-            _ => "Sin corrección. Muévelo si la letra va adelantada o atrasada respecto a la música.",
-        };
+        ValorDesfaseSpotify.Text = TextoDesfase(_configuracion.DesfaseSpotifyMs);
+        ValorDesfaseAppleMusic.Text = TextoDesfase(_configuracion.DesfaseAppleMusicMs);
+        ValorDesfaseOtras.Text = TextoDesfase(_configuracion.DesfaseOtrasMs);
     }
 
     private void AlCambiarOpacidad(object sender, RoutedPropertyChangedEventArgs<double> e) =>
@@ -157,8 +168,17 @@ public partial class VentanaConfiguracion : Window
     private void AlCambiarAnimaciones(object sender, RoutedEventArgs e) =>
         Cambiar(() => _configuracion.Animaciones = CasillaAnimaciones.IsChecked == true);
 
-    private void AlCambiarDesfase(object sender, RoutedPropertyChangedEventArgs<double> e) =>
-        Cambiar(() => _configuracion.DesfaseMs = (int)e.NewValue);
+    private void AlCambiarDesfaseSpotify(object sender, RoutedPropertyChangedEventArgs<double> e) =>
+        Cambiar(() => _configuracion.DesfaseSpotifyMs = (int)e.NewValue);
+
+    private void AlCambiarDesfaseAppleMusic(object sender, RoutedPropertyChangedEventArgs<double> e) =>
+        Cambiar(() => _configuracion.DesfaseAppleMusicMs = (int)e.NewValue);
+
+    private void AlCambiarDesfaseOtras(object sender, RoutedPropertyChangedEventArgs<double> e) =>
+        Cambiar(() => _configuracion.DesfaseOtrasMs = (int)e.NewValue);
+
+    // "+300 ms", "−500 ms" o "0 ms"
+    private static string TextoDesfase(int milisegundos) => $"{milisegundos:+0;−0;0} ms";
 
     private void Cambiar(Action aplicar)
     {

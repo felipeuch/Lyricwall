@@ -13,10 +13,6 @@ namespace Lyricwall.Core.Media;
 /// </summary>
 public sealed class MonitorMedios
 {
-    // Inicio del identificador de Apple Music para Windows
-    // (por ejemplo "AppleInc.AppleMusicWin_nzyj5cx40ttqa!App")
-    private const string PrefijoAppleMusic = "AppleInc.AppleMusicWin";
-
     // Separador que usa Apple Music entre artista y álbum: espacio, guion largo (—), espacio
     private const string SeparadorAppleMusic = " — ";
 
@@ -84,7 +80,7 @@ public sealed class MonitorMedios
     private static (string Artista, string Album) CorregirArtistaYAlbum(
         string app, string artista, string album)
     {
-        bool esAppleMusic = app.StartsWith(PrefijoAppleMusic, StringComparison.OrdinalIgnoreCase);
+        bool esAppleMusic = AppsMusica.Detectar(app) == AppMusica.AppleMusic;
         if (!esAppleMusic || !string.IsNullOrWhiteSpace(album))
         {
             return (artista, album);

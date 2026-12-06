@@ -26,6 +26,9 @@ internal sealed class BandejaSistema : IDisposable
             "Probar otra versión de la letra", null, (_, _) => ProbarOtraVersion?.Invoke());
         var itemConfiguracion = new Forms.ToolStripMenuItem(
             "Configuración…", null, (_, _) => AbrirConfiguracion?.Invoke());
+        var itemAcercaDe = new Forms.ToolStripMenuItem(
+            $"Acerca de Lyricwall · {Autor.Nombre}", null, (_, _) => Autor.AbrirLinkedIn());
+        itemAcercaDe.ToolTipText = "Abre el perfil de LinkedIn del autor";
         var itemSalir = new Forms.ToolStripMenuItem("Salir", null, (_, _) => Salir?.Invoke());
 
         // En negrita, como es costumbre en Windows, la acción del doble clic
@@ -39,6 +42,7 @@ internal sealed class BandejaSistema : IDisposable
             _itemOtraVersion,
             new Forms.ToolStripSeparator(),
             itemConfiguracion,
+            itemAcercaDe,
             new Forms.ToolStripSeparator(),
             itemSalir,
         });

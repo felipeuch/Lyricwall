@@ -48,7 +48,8 @@ icono en la bandeja del sistema (junto al reloj). Desde su menú puedes:
 - **Probar otra versión de la letra**: cuando la letra no calza con la canción,
   pasa a otra versión disponible en LRCLIB y la recuerda para la próxima vez.
 - **Configuración** (también con doble clic en el icono): opacidad, tamaño, ancho, animación,
-  desfase de sincronización y atajo de teclado. Los cambios se ven en vivo.
+  desfase de sincronización por app (Spotify, Apple Music, otras), atajo de teclado e inicio
+  con Windows. Los cambios se ven en vivo.
 
 Directamente sobre la letra:
 
@@ -98,6 +99,10 @@ src/
   Lyricwall.Consola/         Programa de pruebas en consola (fases 1 y 2)
   Lyricwall.App/             App de escritorio (WPF): ventana de letras, bandeja y configuración
 ```
+
+## Autor
+
+Creado por **Felipe Silva** · [LinkedIn](https://www.linkedin.com/in/felipeasilvaf/)
 
 ## Licencia
 

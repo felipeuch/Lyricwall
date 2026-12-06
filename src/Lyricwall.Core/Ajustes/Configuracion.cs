@@ -1,3 +1,6 @@
+using System.Text.Json.Serialization;
+using Lyricwall.Core.Media;
+
 namespace Lyricwall.Core.Ajustes;
 
 /// <summary>
@@ -15,6 +18,10 @@ public sealed class Configuracion
 
     public const int DesfaseMaximoMs = 3000;
 
+    // Apple Music para Windows informa la posición con alrededor de 1,5 s de retraso
+    // respecto de lo que se escucha (medido en Windows 11), así que viene corregido de fábrica
+    public const int DesfaseAppleMusicPorDefectoMs = 1500;
+
     public const double AnchoMinimo = 300;
     public const double AnchoMaximo = 4000;
 
@@ -26,11 +33,26 @@ public sealed class Configuracion
     /// <summary>Tamaño de la línea actual, en píxeles. Las demás líneas se escalan a partir de este.</summary>
     public double TamanoFuente { get; set; } = TamanoPorDefecto;
 
+    // Corrección de sincronización en milisegundos, una por app, porque cada una informa
+    // la posición con su propio retraso (por ejemplo, Apple Music va algo más tarde que Spotify).
+    // Positivo: la letra aparece antes. Negativo: aparece después.
+
+    /// <summary>Corrección de sincronización para Spotify, en milisegundos.</summary>
+    public int DesfaseSpotifyMs { get; set; }
+
+    /// <summary>Corrección de sincronización para Apple Music, en milisegundos.</summary>
+    public int DesfaseAppleMusicMs { get; set; } = DesfaseAppleMusicPorDefectoMs;
+
+    /// <summary>Corrección de sincronización para las demás apps, en milisegundos.</summary>
+    public int DesfaseOtrasMs { get; set; }
+
     /// <summary>
-    /// Corrección de sincronización en milisegundos.
-    /// Positivo: la letra aparece antes. Negativo: aparece después.
+    /// Desfase único de versiones anteriores ("desfaseMs" en el archivo). Solo se lee para
+    /// migrarlo: al cargar se copia a las tres apps y ya no se vuelve a guardar.
     /// </summary>
-    public int DesfaseMs { get; set; }
+    [JsonPropertyName("desfaseMs")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? DesfaseAnteriorMs { get; set; }
 
     /// <summary>
     /// Ancho de la ventana de letras, en píxeles. Las líneas más largas pasan al
@@ -70,7 +92,18 @@ public sealed class Configuracion
             ? Math.Clamp(TamanoFuente, TamanoMinimo, TamanoMaximo)
             : TamanoPorDefecto;
 
-        DesfaseMs = Math.Clamp(DesfaseMs, -DesfaseMaximoMs, DesfaseMaximoMs);
+        // Migrar el desfase único de versiones anteriores
+        if (DesfaseAnteriorMs is { } anterior)
+        {
+            DesfaseSpotifyMs = anterior;
+            DesfaseAppleMusicMs = anterior;
+            DesfaseOtrasMs = anterior;
+            DesfaseAnteriorMs = null;
+        }
+
+        DesfaseSpotifyMs = Math.Clamp(DesfaseSpotifyMs, -DesfaseMaximoMs, DesfaseMaximoMs);
+        DesfaseAppleMusicMs = Math.Clamp(DesfaseAppleMusicMs, -DesfaseMaximoMs, DesfaseMaximoMs);
+        DesfaseOtrasMs = Math.Clamp(DesfaseOtrasMs, -DesfaseMaximoMs, DesfaseMaximoMs);
 
         if (AnchoVentana is { } ancho)
         {
@@ -103,6 +136,16 @@ public sealed class Configuracion
         TamanoFuente = TamanoPorDefecto;
         AnchoVentana = null;
         Animaciones = true;
-        DesfaseMs = 0;
+        DesfaseSpotifyMs = 0;
+        DesfaseAppleMusicMs = DesfaseAppleMusicPorDefectoMs;
+        DesfaseOtrasMs = 0;
     }
+
+    /// <summary>Desfase que corresponde a la app de música indicada.</summary>
+    public int DesfasePara(AppMusica app) => app switch
+    {
+        AppMusica.Spotify => DesfaseSpotifyMs,
+        AppMusica.AppleMusic => DesfaseAppleMusicMs,
+        _ => DesfaseOtrasMs,
+    };
 }

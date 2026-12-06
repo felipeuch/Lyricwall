@@ -76,13 +76,29 @@
     <!-- Sincronización -->
     <TextBlock Style="{StaticResource Titulo}" Text="Sincronización" />
 
+    <TextBlock Style="{StaticResource Ayuda}" Margin="0,0,0,8"
+               Text="Si la letra va atrasada respecto a la música, mueve el control a la derecha (+) para que aparezca antes; si va adelantada, a la izquierda (−). Cada app tiene su propio ajuste." />
+
     <DockPanel>
-      <TextBlock x:Name="ValorDesfase" DockPanel.Dock="Right" />
-      <TextBlock Text="Desfase" />
+      <TextBlock x:Name="ValorDesfaseSpotify" DockPanel.Dock="Right" />
+      <TextBlock Text="Spotify" />
     </DockPanel>
-    <Slider x:Name="SliderDesfase" Minimum="-3000" Maximum="3000" TickFrequency="100"
-            ValueChanged="AlCambiarDesfase" />
-    <TextBlock x:Name="AyudaDesfase" Style="{StaticResource Ayuda}" />
+    <Slider x:Name="SliderDesfaseSpotify" Minimum="-3000" Maximum="3000" TickFrequency="100"
+            ValueChanged="AlCambiarDesfaseSpotify" />
+
+    <DockPanel>
+      <TextBlock x:Name="ValorDesfaseAppleMusic" DockPanel.Dock="Right" />
+      <TextBlock Text="Apple Music" />
+    </DockPanel>
+    <Slider x:Name="SliderDesfaseAppleMusic" Minimum="-3000" Maximum="3000" TickFrequency="100"
+            ValueChanged="AlCambiarDesfaseAppleMusic" />
+
+    <DockPanel>
+      <TextBlock x:Name="ValorDesfaseOtras" DockPanel.Dock="Right" />
+      <TextBlock Text="Otras apps" />
+    </DockPanel>
+    <Slider x:Name="SliderDesfaseOtras" Minimum="-3000" Maximum="3000" TickFrequency="100"
+            ValueChanged="AlCambiarDesfaseOtras" />
 
     <!-- Atajo -->
     <TextBlock Style="{StaticResource Titulo}" Text="Atajo de teclado" />
@@ -111,6 +127,15 @@
       <Button Content="Restablecer valores" Click="AlRestablecerValores" />
       <Button Content="Cerrar" Click="AlCerrar" IsCancel="True" DockPanel.Dock="Right" Padding="20,4" />
     </DockPanel>
+
+    <!-- Pie: versión y autor, con enlace a su LinkedIn -->
+    <TextBlock Style="{StaticResource Ayuda}" Margin="0,18,0,0" HorizontalAlignment="Center">
+      <Run x:Name="TextoVersion" />
+      <Run Text="· Creado por" />
+      <Hyperlink x:Name="EnlaceAutor" RequestNavigate="AlAbrirEnlaceAutor">
+        <Run x:Name="NombreAutor" />
+      </Hyperlink>
+    </TextBlock>
 
   </StackPanel>
 </Window>
